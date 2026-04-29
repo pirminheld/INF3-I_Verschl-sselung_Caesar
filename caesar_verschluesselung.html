@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caesar-Verschlüsselung</title>
+<style>
+:root{
+--bg:#eef3f9;--card:#fff;--primary:#103b67;--border:#d7e2ee;--text:#142033;
+--muted:#5d6b7c;--shadow:0 10px 30px rgba(31,61,91,.12);--radius:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#eef3f9,#f8fbff);color:var(--text)}
+.wrap{max-width:1300px;margin:auto;padding:28px}
+header,.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px 28px;margin-bottom:24px}
+header{position:relative;padding-right:220px}
+h1{margin:0 0 8px;color:var(--primary)}
+h2{margin:0 0 14px;color:var(--primary)}
+.sub{color:var(--muted)}
+.logos{position:absolute;right:22px;top:18px;display:flex;gap:14px}
+.logos img{height:64px;max-width:110px;object-fit:contain}
+.tabs{display:flex;gap:10px;margin-top:20px}
+.tabBtn{padding:12px 18px;border-radius:14px;border:1px solid var(--border);background:#f7f9fc;font-weight:800;cursor:pointer}
+.tabBtn.active{background:var(--primary);color:#fff}
+.panel{display:none}.panel.active{display:block}
+.controls{display:grid;grid-template-columns:1fr 120px auto;gap:12px;align-items:end}
+label{font-weight:700;color:var(--primary);display:block;margin-bottom:6px}
+input{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px}
+button.action{border:none;border-radius:12px;padding:13px 18px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer}
+.result{margin-top:14px;padding:18px;border-radius:14px;border:1px solid #a8cdf8;background:#eaf4ff;font-size:1.55rem;font-weight:900;word-break:break-word}
+.alphabet{font-family:Consolas,monospace;background:#f7f9fc;border:1px solid var(--border);padding:14px;border-radius:14px;margin-top:12px;line-height:1.8}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.step{background:#f8fbff;border:1px solid var(--border);border-radius:14px;padding:16px}
+footer{text-align:center;color:var(--muted);margin:28px 0 12px}
+footer a{color:var(--primary)}
+@media(max-width:900px){header{padding-right:28px}.logos{position:static;margin-top:12px}.controls{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Caesar-Verschlüsselung</h1>
+<div class="sub">Jeder Buchstabe wird im Alphabet um den Schlüssel verschoben.</div>
+<div class="logos">
+<img src="FTS_logo.png" onerror="this.style.display='none'">
+<img src="QRCode.png" onerror="this.style.display='none'">
+</div>
+<div class="tabs">
+<button id="tabEnc" class="tabBtn active" onclick="showTab('enc')">Verschlüsseln</button>
+<button id="tabDec" class="tabBtn" onclick="showTab('dec')">Entschlüsseln</button>
+</div>
+</header>
+
+<main id="encPanel" class="panel active">
+<section class="card">
+<h2>Verschlüsseln</h2>
+<div class="controls">
+<div>
+<label>Klartext</label>
+<input id="encText" value="Wir gehen heute ins Kino">
+</div>
+<div>
+<label>Schlüssel</label>
+<input id="encKey" type="number" value="6">
+</div>
+<button class="action" onclick="encrypt()">Verschlüsseln</button>
+</div>
+<div id="encAlpha" class="alphabet"></div>
+<div id="encResult" class="result"></div>
+</section>
+</main>
+
+<main id="decPanel" class="panel">
+<section class="card">
+<h2>Entschlüsseln</h2>
+<div class="controls">
+<div>
+<label>Geheimtext</label>
+<input id="decText" value="HUNYPMMPTTVYNLUNYHBLU">
+</div>
+<div>
+<label>Schlüssel</label>
+<input id="decKey" type="number" value="7">
+</div>
+<button class="action" onclick="decrypt()">Entschlüsseln</button>
+</div>
+<div id="decAlpha" class="alphabet"></div>
+<div id="decResult" class="result"></div>
+</section>
+</main>
+
+<section class="card">
+<h2>Merksatz</h2>
+<div class="steps">
+<div class="step"><b>Verschlüsseln</b><br>Im Alphabet nach rechts verschieben.</div>
+<div class="step"><b>Entschlüsseln</b><br>Im Alphabet nach links zurück verschieben.</div>
+<div class="step"><b>Beispiel</b><br>A mit Schlüssel 3 wird zu D.</div>
+</div>
+</section>
+
+<footer><a href="impressum.html">Impressum</a></footer>
+</div>
+
+<script>
+const AZ="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+function clean(t){
+ return (t||"").toUpperCase()
+ .replace(/Ä/g,"AE").replace(/Ö/g,"OE").replace(/Ü/g,"UE").replace(/ß/g,"SS");
+}
+
+function shiftChar(ch,key){
+ let i=AZ.indexOf(ch);
+ if(i<0) return ch===" " ? " " : "";
+ return AZ[(i+key+26)%26];
+}
+
+function process(text,key,dir){
+ text=clean(text);
+ let out="";
+ for(let c of text){
+   if(c===" "){out+=" ";continue;}
+   out+=shiftChar(c,dir*key);
+ }
+ return out;
+}
+
+function alphaHTML(key,dir){
+ let top=AZ.split("").join(" ");
+ let bottom="";
+ for(let c of AZ) bottom+=shiftChar(c,dir*key)+" ";
+ return "Alphabet:<br>"+top+"<br>"+bottom;
+}
+
+function encrypt(){
+ let t=document.getElementById("encText").value;
+ let k=parseInt(document.getElementById("encKey").value)||0;
+ document.getElementById("encAlpha").innerHTML=alphaHTML(k,1);
+ document.getElementById("encResult").textContent=process(t,k,1);
+}
+
+function decrypt(){
+ let t=document.getElementById("decText").value;
+ let k=parseInt(document.getElementById("decKey").value)||0;
+ document.getElementById("decAlpha").innerHTML=alphaHTML(k,-1);
+ document.getElementById("decResult").textContent=process(t,k,-1);
+}
+
+function showTab(id){
+ document.getElementById("encPanel").classList.toggle("active",id==="enc");
+ document.getElementById("decPanel").classList.toggle("active",id==="dec");
+ document.getElementById("tabEnc").classList.toggle("active",id==="enc");
+ document.getElementById("tabDec").classList.toggle("active",id==="dec");
+}
+
+document.getElementById("encText").addEventListener("input",encrypt);
+document.getElementById("encKey").addEventListener("input",encrypt);
+document.getElementById("decText").addEventListener("input",decrypt);
+document.getElementById("decKey").addEventListener("input",decrypt);
+
+encrypt(); decrypt();
+</script>
+</body>
+</html>
